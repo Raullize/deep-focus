@@ -1,101 +1,126 @@
-# DeepFocus - Pomodoro Timer
+<h1 align="center">DeepFocus</h1>
 
-<img src="public/logos/logo.png" alt="DeepFocus Logo" width="200" height="200" />
+<p align="center">
+<img src="public/logos/logo.svg" alt="DeepFocus logo" width="72" height="72" />
+</p>
 
-## 📋 Sobre
+<p align="center">
+<img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"/>
+<img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white"/>
+<img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white"/>
+<img src="https://img.shields.io/badge/Framer_Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white"/>
+</p>
 
-DeepFocus é um aplicativo moderno de temporizador Pomodoro que ajuda você a se concentrar melhor em suas tarefas através de ciclos de trabalho e pausas temporizadas. Desenvolvido com tecnologias modernas como Next.js e Tailwind CSS, oferece uma experiência de usuário agradável com um design elegante e recursos personalizáveis.
+## Description
 
-A técnica Pomodoro é um método de gerenciamento de tempo que utiliza períodos alternados de trabalho focado e pausas para melhorar a produtividade mental e reduzir a fadiga.
+DeepFocus is a Pomodoro timer for focused work sessions. It organizes time into focus blocks and breaks, keeps settings and daily activity on the device, and offers a quiet interface with Portuguese and English support.
 
-## ✨ Características
+## Features
 
-- 🕰️ **Ciclos Personalizáveis**: Ajuste os tempos de foco, pausa curta e pausa longa conforme suas necessidades
-- 🔄 **Transição Automática**: Opção para alternar automaticamente entre ciclos de foco e pausa
-- 📱 **Modo Foco**: Interface minimalista para máxima concentração
-- 🌓 **Design Moderno**: Interface escura elegante com gradientes e partículas animadas
-- 🔔 **Notificações**: Alertas sonoros configuráveis ao final de cada ciclo
-- 🌎 **Multilíngue**: Suporte completo para Português e Inglês
-- ⌨️ **Atalhos de Teclado**: Controle rápido através de teclas de atalho
-- 📊 **Rastreamento de Ciclos**: Visualize seu progresso nos ciclos de trabalho
-- 🔍 **Modo Tela Cheia**: Elimine distrações e foque apenas no temporizador
-- 💾 **Persistência**: Suas configurações são salvas automaticamente
+- **Pomodoro cycles** with configurable focus, short break, long break, and cycles per round.
+- **Manual mode switching** between focus, short break, and long break.
+- **Daily activity panel** with completed sessions, focused minutes, and a seven-day chart stored locally.
+- **Focus intention** saved per session and shown on the timer.
+- **Focus mode** that hides everything except the timer and the current task.
+- **Fullscreen mode** and keyboard shortcuts for the main actions.
+- **Notifications** with twelve selectable sounds, Web Audio API playback, and an HTML audio fallback.
+- **Internationalization** with Portuguese (`pt`) and English (`en`).
+- **Responsive layout** for desktop and mobile, with accessible dialogs and reduced-motion support.
 
-## ⚠️ Limitações e Planos Futuros
+## Technologies
 
-### Versão Desktop vs Mobile
+- Next.js 13 (App Router)
+- React 18
+- Tailwind CSS 3
+- Framer Motion
+- Lucide React
+- Custom i18n implementation
 
-- **Versão Desktop (Web)**: Funcionalidade completa incluindo notificações sonoras e de sistema mesmo quando a aba está em segundo plano ou o navegador minimizado.
+## Getting Started
 
-- **Versão Mobile**: A reprodução de notificações em segundo plano pode variar entre dispositivos móveis na versão atual. O comportamento depende do navegador e das configurações de economia de energia de cada dispositivo.
+### Prerequisites
 
-### Roadmap para Versão Mobile
-
-Estamos trabalhando para resolver as limitações da versão mobile em futuras atualizações:
-
-- Desenvolvimento de um aplicativo nativo dedicado para iOS e Android
-- Implementação de notificações push para contornar as restrições de áudio em segundo plano
-- Otimizações de consumo de bateria mantendo a funcionalidade completa
-
-### Compatibilidade
-
-Para a melhor experiência com o DeepFocus, recomendamos:
-- **Dispositivos desktop/laptop**: Chrome, Firefox, Edge ou Safari recentes
-- **Dispositivos móveis**: Usar com a tela ativa, até que as atualizações futuras resolvam as limitações de áudio em segundo plano
-
-## 🛠️ Tecnologias
-
-- **[React 18](https://reactjs.org/)**: Biblioteca JavaScript para construção de interfaces
-- **[Next.js 13.5](https://nextjs.org/)**: Framework React para aplicações web
-- **[Tailwind CSS](https://tailwindcss.com/)**: Framework CSS para design rápido e responsivo
-- **[Framer Motion](https://www.framer.com/motion/)**: Biblioteca para animações fluidas
-- **[LocalStorage API](https://developer.mozilla.org/pt-BR/docs/Web/API/Window/localStorage)**: Para persistência de dados do usuário
-- **[Web Audio API](https://developer.mozilla.org/pt-BR/docs/Web/API/Web_Audio_API)**: Para reprodução de áudio confiável em segundo plano
-- **[Notifications API](https://developer.mozilla.org/pt-BR/docs/Web/API/Notifications_API)**: Para notificações do sistema
-
-## ⌨️ Atalhos de Teclado
-
-| Tecla    | Função                          |
-|----------|----------------------------------|
-| Espaço   | Iniciar/Pausar o temporizador   |
-| R        | Reiniciar o ciclo atual         |
-| N        | Pular para o próximo ciclo      |
-| S        | Abrir/Fechar configurações      |
-| F        | Entrar/Sair do modo tela cheia  |
-| M        | Ativar/Desativar modo foco      |
-| H        | Abrir tutorial de onboarding    |
-| ESC      | Fechar modais abertos           |
-
-## 🚀 Começando
-
-Estas instruções permitirão que você obtenha uma cópia do projeto em operação na sua máquina local para fins de desenvolvimento e teste.
-
-### Pré-requisitos
-
-- Node.js (versão 14.x ou superior)
+- Node.js 18+
 - npm
 
-### Instalação
+### Installation
 
 ```bash
-# Clone o repositório
-git clone https://github.com/seu-usuario/deep-focus.git
+git clone https://github.com/Raullize/deep-focus.git
 cd deep-focus
-
-# Instale as dependências
 npm install
-
-# Inicie o servidor de desenvolvimento
-npm run dev
-
 ```
 
-Acesse `http://localhost:3000` no seu navegador para ver o aplicativo em execução.
+### Running locally
 
-## 🧑‍💻 Autor
+```bash
+npm run dev
+```
 
-**Raul Lize** - [Github](https://github.com/Raullize) - [Portfolio](https://raul-lize-portfolio.vercel.app)
+The application will be available at `http://localhost:3000`.
 
-## 🙏 Agradecimentos
+### Build and production
 
-- Obrigado a todos que utilizam este aplicativo para melhorar sua produtividade
+```bash
+npm run build
+npm run start
+```
+
+### Linting
+
+```bash
+npm run lint
+```
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `Space` | Start or pause the timer |
+| `R` | Reset the current cycle |
+| `N` | Skip to the next cycle |
+| `S` | Open settings |
+| `F` | Enter or exit fullscreen |
+| `M` | Enter or exit focus mode |
+| `H` | Open the tutorial |
+| `Esc` | Close dialogs, settings, onboarding or focus mode |
+
+Shortcuts are ignored while typing in an input and can be hidden in settings.
+
+## Project Structure
+
+```text
+src/
+  app/            # App Router layout, page, global styles and icon
+  components/     # Page-level components
+  components/ui/  # Timer, controls, panels, dialogs and loading screen
+  hooks/          # Timer, focus statistics and language state
+  i18n/           # pt and en translations
+  lib/            # Timer constants and helpers
+public/
+  logos/          # Flat DeepFocus mark
+  notifications/  # Notification sounds
+.agents/          # Rules and skills for AI assistants
+AGENTS.md         # Entry point for AI assistants
+```
+
+## Configuration
+
+DeepFocus is a client-side application and has no backend. Data stays in the browser:
+
+- `pomodoroSettings`: focus, short break, long break, cycles per round, sound and behavior preferences.
+- `deepfocus:intention`: current focus intention.
+- `deepfocus:activity`: completed sessions and focused minutes per day (last 30 days kept).
+- `hasSeenOnboarding`: whether the first-run tutorial was dismissed.
+- `mobileWarningSeen`: timestamp of the last mobile notice dismissal.
+- `language`: selected interface language (`pt` or `en`).
+
+Default timing and limits live in `src/lib/timer.js`. Settings can be changed in the in-app settings panel; restoring defaults does not clear session history.
+
+## Author
+
+- **Raul Lize**
+- Email: [raullizeteixeira@gmail.com](mailto:raullizeteixeira@gmail.com)
+- LinkedIn: [linkedin.com/in/raullizeteixeira](https://www.linkedin.com/in/raullizeteixeira/)
+- GitHub: [github.com/Raullize](https://github.com/Raullize)
+- Portfolio: [raul-lize-portfolio.vercel.app](https://raul-lize-portfolio.vercel.app)
