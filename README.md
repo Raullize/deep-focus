@@ -20,8 +20,7 @@ DeepFocus is a Pomodoro timer for focused work sessions. It organizes time into 
 - **Pomodoro cycles** with configurable focus, short break, long break, and cycles per round.
 - **Manual mode switching** between focus, short break, and long break.
 - **Daily activity panel** with completed sessions, focused minutes, and a seven-day chart stored locally.
-- **Focus intention** saved per session and shown on the timer.
-- **Focus mode** that hides everything except the timer and the current task.
+- **Focus mode** that hides everything except the timer and controls.
 - **Fullscreen mode** and keyboard shortcuts for the main actions.
 - **Notifications** with twelve selectable sounds, Web Audio API playback, and an HTML audio fallback.
 - **Internationalization** with Portuguese (`pt`) and English (`en`).
@@ -109,7 +108,6 @@ AGENTS.md         # Entry point for AI assistants
 DeepFocus is a client-side application and has no backend. Data stays in the browser:
 
 - `pomodoroSettings`: focus, short break, long break, cycles per round, sound and behavior preferences.
-- `deepfocus:intention`: current focus intention.
 - `deepfocus:activity`: completed sessions and focused minutes per day (last 30 days kept).
 - `hasSeenOnboarding`: whether the first-run tutorial was dismissed.
 - `mobileWarningSeen`: timestamp of the last mobile notice dismissal.

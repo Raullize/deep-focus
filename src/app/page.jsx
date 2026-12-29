@@ -8,7 +8,7 @@ import LoadingScreen from '../components/ui/LoadingScreen'
 import MobileWarning from '../components/ui/MobileWarning'
 import ModeSelector from '../components/ui/ModeSelector'
 import OnboardingStepper from '../components/OnboardingStepper'
-import { IntentionCard, ShortcutsCard, TodayCard } from '../components/ui/SessionPanel'
+import { ShortcutsCard, TodayCard } from '../components/ui/SessionPanel'
 import TimerDisplay from '../components/ui/TimerDisplay'
 import TopBar from '../components/ui/TopBar'
 import useFocusStats from '../hooks/useFocusStats'
@@ -16,7 +16,6 @@ import useTimer from '../hooks/useTimer'
 import useTranslation from '../i18n/useTranslation'
 import { MODE_ACCENTS, TIMER_MODES } from '../lib/timer'
 
-const INTENTION_KEY = 'deepfocus:intention'
 const ONBOARDING_KEY = 'hasSeenOnboarding'
 
 function CycleProgress({ cycle, totalCycles, mode, t }) {
@@ -58,7 +57,6 @@ export default function Home() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isFocusMode, setIsFocusMode] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
-  const [intention, setIntention] = useState('')
 
   const stats = useFocusStats()
   const {
@@ -76,14 +74,6 @@ export default function Home() {
     skipToNext,
     switchMode,
   } = useTimer({ onFocusComplete: stats.recordSession })
-
-  useEffect(() => {
-    try {
-      setIntention(window.localStorage.getItem(INTENTION_KEY) || '')
-    } catch {
-      // Storage is optional.
-    }
-  }, [])
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -108,19 +98,6 @@ export default function Home() {
     setShowOnboarding(false)
     try {
       window.localStorage.setItem(ONBOARDING_KEY, 'true')
-    } catch {
-      // Storage is optional.
-    }
-  }, [])
-
-  const handleIntentionChange = useCallback((value) => {
-    setIntention(value)
-    try {
-      if (value) {
-        window.localStorage.setItem(INTENTION_KEY, value)
-      } else {
-        window.localStorage.removeItem(INTENTION_KEY)
-      }
     } catch {
       // Storage is optional.
     }
@@ -227,7 +204,6 @@ export default function Home() {
         totalTime={totalTime}
         mode={mode}
         isActive={isActive}
-        intention={intention}
         onStart={startTimer}
         onPause={pauseTimer}
         onExit={() => setIsFocusMode(false)}
@@ -253,12 +229,6 @@ export default function Home() {
           <main className="flex min-h-[560px] flex-col items-center justify-center gap-6 rounded-2xl border border-hairline bg-surface px-4 py-8 sm:px-8 lg:sticky lg:top-6 lg:min-h-[calc(100dvh-112px)]">
             <ModeSelector mode={mode} onChange={switchMode} t={t} />
 
-            {intention ? (
-              <p className="max-w-md text-center text-sm leading-5 text-ink-secondary">
-                {intention}
-              </p>
-            ) : null}
-
             <TimerDisplay time={time} totalTime={totalTime} mode={mode} />
 
             <div className="flex flex-col items-center gap-4">
@@ -275,7 +245,6 @@ export default function Home() {
           </main>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-112px)] lg:overflow-y-auto lg:pb-1 lg:pr-1">
-            <IntentionCard value={intention} onChange={handleIntentionChange} t={t} />
             <TodayCard today={stats.today} week={stats.week} language={language} t={t} />
             {settings.showKeyboardShortcuts ? <ShortcutsCard t={t} /> : null}
           </aside>

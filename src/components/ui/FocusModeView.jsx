@@ -16,7 +16,6 @@ export default function FocusModeView({
   totalTime,
   mode,
   isActive,
-  intention,
   onStart,
   onPause,
   onExit,
@@ -41,9 +40,6 @@ export default function FocusModeView({
       </div>
 
       <p className="text-sm text-ink-secondary">{t(MODE_KEYS[mode] || 'focus')}</p>
-      {intention ? (
-        <p className="mt-2 max-w-md text-center text-sm leading-5 text-ink-muted">{intention}</p>
-      ) : null}
 
       <div className="mt-6">
         <TimerDisplay time={time} totalTime={totalTime} mode={mode} large />

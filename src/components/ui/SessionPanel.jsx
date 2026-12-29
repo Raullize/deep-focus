@@ -1,25 +1,5 @@
 'use client'
 
-export function IntentionCard({ value, onChange, t }) {
-  return (
-    <section className="rounded-2xl border border-hairline bg-surface p-5">
-      <label htmlFor="focus-intention" className="text-sm font-medium text-ink">
-        {t('intention')}
-      </label>
-      <p className="mt-1 text-xs text-ink-muted">{t('intentionHint')}</p>
-      <input
-        id="focus-intention"
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        maxLength={80}
-        placeholder={t('intentionPlaceholder')}
-        className="mt-3 h-10 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20"
-      />
-    </section>
-  )
-}
-
 export function TodayCard({ today, week, language, t }) {
   const locale = language === 'en' ? 'en-US' : 'pt-BR'
   const dateLabel = new Intl.DateTimeFormat(locale, {
