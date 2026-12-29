@@ -6,32 +6,23 @@ import enTranslations from './en.json'
 
 const translations = {
   pt: ptTranslations,
-  en: enTranslations
+  en: enTranslations,
 }
 
 export default function useTranslation() {
   const { language, isInitialized } = useLanguage()
-  
+  const dictionary = translations[language] || translations.pt
+
   const t = (key) => {
-    const currentTranslations = translations[language] || translations.pt
-    
-    if (key.includes('.')) {
-      const keys = key.split('.')
-      let value = currentTranslations
-      
-      for (const k of keys) {
-        if (value && typeof value === 'object' && k in value) {
-          value = value[k]
-        } else {
-          return key
-        }
+    const value = key.split('.').reduce((current, segment) => {
+      if (current && typeof current === 'object' && segment in current) {
+        return current[segment]
       }
-      
-      return value
-    }
-    
-    return currentTranslations[key] || key
+      return undefined
+    }, dictionary)
+
+    return typeof value === 'string' ? value : key
   }
-  
+
   return { t, language, isInitialized }
 }

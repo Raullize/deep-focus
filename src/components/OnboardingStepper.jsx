@@ -1,205 +1,216 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
-import Stepper, { Step } from './ui/Stepper';
-import { motion } from 'framer-motion';
-import useTranslation from '../i18n/useTranslation';
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  BellOff,
+  Coffee,
+  Droplets,
+  Focus,
+  Github,
+  Globe,
+  Keyboard,
+  Linkedin,
+  Moon,
+  Play,
+  SlidersHorizontal,
+  Target,
+  Timer,
+  Wind,
+  X,
+} from 'lucide-react'
+import useTranslation from '../i18n/useTranslation'
+import { LogoMark } from './ui/Logo'
 
-const OnboardingStepper = ({ onComplete, forceShow = false }) => {
-  const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+const TOTAL_STEPS = 5
+
+function InfoRow({ icon: Icon, children }) {
+  return (
+    <div className="flex gap-3">
+      <Icon size={16} strokeWidth={1.5} className="mt-1 shrink-0 text-ink-muted" aria-hidden="true" />
+      <p className="text-sm leading-6 text-ink-secondary">{children}</p>
+    </div>
+  )
+}
+
+function StepTitle({ children }) {
+  return (
+    <h2 id="onboarding-title" className="text-lg font-medium text-ink">
+      {children}
+    </h2>
+  )
+}
+
+export default function OnboardingStepper({ onClose }) {
+  const { t } = useTranslation()
+  const [step, setStep] = useState(0)
 
   useEffect(() => {
-    if (forceShow) {
-      setIsOpen(true);
-      return;
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
     }
-    
-    try {
-      const hasSeenOnboarding = localStorage.getItem('hasSeenOnboarding');
-      
-      if (hasSeenOnboarding !== 'true') {
-        setIsOpen(true);
-      }
-    } catch (error) {
-      setIsOpen(true);
-    }
-  }, [forceShow]);
+  }, [])
 
-  const handleComplete = () => {
-    try {
-      localStorage.setItem('hasSeenOnboarding', 'true');
-    } catch (error) {
-    }
-    setIsOpen(false);
-    if (onComplete) onComplete();
-  };
+  const steps = [
+    <div key="welcome" className="flex flex-col items-start">
+      <LogoMark className="h-10 w-10 text-accent" />
+      <div className="mt-5">
+        <StepTitle>{t('onboarding.welcomeTitle')}</StepTitle>
+      </div>
+      <p className="mt-3 text-sm leading-6 text-ink-secondary">
+        {t('onboarding.welcomeDescription')}
+      </p>
+    </div>,
 
-  if (!isOpen) {
-    return null;
-  }
+    <div key="how" className="flex flex-col items-start">
+      <StepTitle>{t('onboarding.howItWorks')}</StepTitle>
+      <div className="mt-5 flex flex-col gap-4">
+        <InfoRow icon={Timer}>{t('onboarding.focusBlocks')}</InfoRow>
+        <InfoRow icon={Coffee}>{t('onboarding.shortBreaks')}</InfoRow>
+        <InfoRow icon={Moon}>{t('onboarding.longBreaks')}</InfoRow>
+        <InfoRow icon={SlidersHorizontal}>{t('onboarding.customizableTimes')}</InfoRow>
+      </div>
+    </div>,
+
+    <div key="tips" className="flex flex-col items-start">
+      <StepTitle>{t('onboarding.tips')}</StepTitle>
+      <div className="mt-5 flex flex-col gap-4">
+        <InfoRow icon={Droplets}>{t('onboarding.tipHydrate')}</InfoRow>
+        <InfoRow icon={BellOff}>{t('onboarding.tipNotifications')}</InfoRow>
+        <InfoRow icon={Target}>{t('onboarding.tipDefineGoals')}</InfoRow>
+        <InfoRow icon={Wind}>{t('onboarding.tipRelax')}</InfoRow>
+        <InfoRow icon={Bell}>{t('onboarding.notificationPermission')}</InfoRow>
+      </div>
+    </div>,
+
+    <div key="controls" className="flex flex-col items-start">
+      <StepTitle>{t('onboarding.controls')}</StepTitle>
+      <div className="mt-5 flex flex-col gap-4">
+        <InfoRow icon={Play}>{t('onboarding.controlsTimer')}</InfoRow>
+        <InfoRow icon={SlidersHorizontal}>{t('onboarding.controlsSettings')}</InfoRow>
+        <InfoRow icon={Focus}>{t('onboarding.controlsFocusMode')}</InfoRow>
+        <InfoRow icon={Keyboard}>{t('onboarding.controlsKeyboard')}</InfoRow>
+      </div>
+      <p className="mt-5 text-sm leading-6 text-ink-muted">
+        {t('onboarding.readyToStart')}
+      </p>
+    </div>,
+
+    <div key="about" className="flex flex-col items-start">
+      <StepTitle>{t('onboarding.about')}</StepTitle>
+      <p className="mt-3 text-sm leading-6 text-ink-secondary">
+        {t('onboarding.thankYou')}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-4">
+        <a
+          href="https://github.com/Raullize"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-sm text-ink-secondary transition-colors hover:text-ink"
+        >
+          <Github size={15} strokeWidth={1.5} aria-hidden="true" />
+          GitHub
+        </a>
+        <a
+          href="https://www.linkedin.com/in/raullizeteixeira/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-sm text-ink-secondary transition-colors hover:text-ink"
+        >
+          <Linkedin size={15} strokeWidth={1.5} aria-hidden="true" />
+          LinkedIn
+        </a>
+        <a
+          href="https://raul-lize-portfolio.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 text-sm text-ink-secondary transition-colors hover:text-ink"
+        >
+          <Globe size={15} strokeWidth={1.5} aria-hidden="true" />
+          Portfolio
+        </a>
+      </div>
+    </div>,
+  ]
+
+  const isLastStep = step === TOTAL_STEPS - 1
 
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 flex items-center justify-center bg-black/70 z-50"
-    >
-      <Stepper
-        onFinalStepCompleted={handleComplete}
-        stepCircleContainerClassName="max-w-lg"
-        backButtonText={t('back')}
-        nextButtonText={t('continue')}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-title"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md rounded-2xl border border-hairline bg-canvas p-6 shadow-panel sm:p-7"
       >
-        <Step>
-          <div className="flex flex-col items-center">
-            <h2 className="text-2xl font-bold text-primary mb-4">{t('onboarding.welcome')}</h2>
-            <img 
-              src="/logos/logo.png" 
-              alt="DeepFocus Logo" 
-              className="w-32 h-32 mb-4 object-contain"
-              onError={(e) => { e.target.src = '/favicon.ico'; e.target.className = "w-16 h-16 mb-4"; }}
-            />
-            <p className="text-center mb-2">
-              {t('onboarding.welcomeDescription')}
-            </p>
-            <p className="text-center text-sm text-gray-400">
-              {t('onboarding.continueToLearn')}
-            </p>
-          </div>
-        </Step>
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs text-ink-muted">
+            {step + 1} / {TOTAL_STEPS}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('close')}
+            title={t('close')}
+            className="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            <X size={17} strokeWidth={1.5} />
+          </button>
+        </div>
 
-        <Step>
-          <div className="flex flex-col items-center">
-            <h2 className="text-xl font-bold text-blue-400 mb-4">{t('onboarding.howItWorks')}</h2>
-            <div className="space-y-2 mb-4">
-              <div className="flex items-start">
-                <div className="bg-primary/20 rounded-full p-1 mr-2 mt-1">
-                  <span className="block h-2 w-2 rounded-full bg-primary"></span>
-                </div>
-                <p>{t('onboarding.focusBlocks')}</p>
-              </div>
-              <div className="flex items-start">
-                <div className="bg-primary/20 rounded-full p-1 mr-2 mt-1">
-                  <span className="block h-2 w-2 rounded-full bg-primary"></span>
-                </div>
-                <p>{t('onboarding.shortBreaks')}</p>
-              </div>
-              <div className="flex items-start">
-                <div className="bg-primary/20 rounded-full p-1 mr-2 mt-1">
-                  <span className="block h-2 w-2 rounded-full bg-primary"></span>
-                </div>
-                <p>{t('onboarding.longBreaks')}</p>
-              </div>
-            </div>
-            <p className="text-center text-sm text-gray-400">
-              {t('onboarding.customizableTimes')}
-            </p>
-          </div>
-        </Step>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            className="min-h-[272px] pt-6"
+          >
+            {steps[step]}
+          </motion.div>
+        </AnimatePresence>
 
-        <Step>
-          <div className="flex flex-col items-center">
-            <h2 className="text-xl font-bold text-yellow-400 mb-4">{t('onboarding.tips')}</h2>
-            <div className="space-y-3 mb-4 max-w-[350px]">
-              <div className="flex items-start">
-                <span className="text-yellow-400 mr-2">💧</span>
-                <p>{t('onboarding.tipHydrate')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-yellow-400 mr-2">📵</span>
-                <p>{t('onboarding.tipNotifications')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-yellow-400 mr-2">📝</span>
-                <p>{t('onboarding.tipDefineGoals')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-yellow-400 mr-2">🧘</span>
-                <p>{t('onboarding.tipRelax')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-yellow-400 mr-2">🔔</span>
-                <p>{t('onboarding.notificationPermission')}</p>
-              </div>
-            </div>
-          </div>
-        </Step>
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-hairline pt-5">
+          <button
+            type="button"
+            onClick={() => setStep((current) => Math.max(0, current - 1))}
+            disabled={step === 0}
+            className="disabled:invisible inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-secondary transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            <ArrowLeft size={15} strokeWidth={1.5} />
+            {t('back')}
+          </button>
 
-        <Step>
-          <div className="flex flex-col items-center">
-            <h2 className="text-xl font-bold text-green-400 mb-4">{t('onboarding.controls')}</h2>
-            <div className="space-y-3 mb-4 max-w-[350px]">
-              <div className="flex items-start">
-                <span className="text-primary mr-2">⏱️</span>
-                <p>{t('onboarding.controlsTimer')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-primary mr-2">⚙️</span>
-                <p>{t('onboarding.controlsSettings')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-primary mr-2">🔍</span>
-                <p>{t('onboarding.controlsFocusMode')}</p>
-              </div>
-              <div className="flex items-start">
-                <span className="text-primary mr-2">⌨️</span>
-                <p>{t('onboarding.controlsKeyboard')}</p>
-              </div>
-            </div>
-            <p className="text-center text-sm text-gray-400 mt-3">
-              {t('onboarding.readyToStart')}
-            </p>
-          </div>
-        </Step>
-
-        <Step>
-          <div className="flex flex-col items-center">
-            <h2 className="text-xl font-bold text-purple-400 mb-4">{t('onboarding.about')}</h2>
-            <p className="text-center mb-4">
-              {t('onboarding.thankYou')}
-            </p>
-            <div className="flex space-x-4 mb-2">
-              <a 
-                href="https://github.com/Raullize" 
-                target="_blank"
-                rel="noopener noreferrer" 
-                className="text-white hover:text-primary transition-colors"
-                title="GitHub"
+          <div className="flex items-center gap-2">
+            {!isLastStep ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-10 items-center rounded-lg px-3 text-sm text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                </svg>
-              </a>
-              <a 
-                href="https://www.linkedin.com/in/raullizeteixeira/" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white hover:text-primary transition-colors"
-                title="LinkedIn"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
-                </svg>
-              </a>
-              <a 
-                href="https://raul-lize-portfolio.vercel.app" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white hover:text-primary transition-colors"
-                title="Portfólio"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm1 16.057v-3.057h2.994c-.059 1.143-.212 2.24-.456 3.279-.823-.12-1.674-.188-2.538-.222zm1.957 2.162c-.499 1.33-1.159 2.497-1.957 3.456v-3.62c.666.028 1.319.081 1.957.164zm-1.957-7.219v-3.015c.868-.034 1.721-.103 2.548-.224.238 1.027.389 2.111.446 3.239h-2.994zm0-5.014v-3.661c.806.969 1.471 2.15 1.971 3.496-.642.084-1.3.137-1.971.165zm2.703-3.267c1.237.496 2.354 1.228 3.29 2.146-.642.234-1.311.442-2.019.607-.344-.992-.775-1.91-1.271-2.753zm-7.241 13.56c-.244-1.039-.398-2.136-.456-3.279h2.994v3.057c-.865.034-1.714.102-2.538.222zm2.538 1.776v3.62c-.798-.959-1.458-2.126-1.957-3.456.638-.083 1.291-.136 1.957-.164zm-2.994-7.055c.057-1.128.207-2.212.446-3.239.827.121 1.68.19 2.548.224v3.015h-2.994zm1.024-5.179c.5-1.346 1.165-2.527 1.97-3.496v3.661c-.671-.028-1.329-.081-1.97-.165zm-2.005-.35c-.708-.165-1.377-.373-2.018-.607.937-.918 2.053-1.65 3.29-2.146-.496.844-.927 1.762-1.272 2.753zm-.549 1.918c-.264 1.151-.434 2.36-.492 3.611h-3.933c.165-1.658.739-3.197 1.617-4.518.88.361 1.816.67 2.808.907zm.009 9.262c-.988.236-1.92.542-2.797.9-.89-1.328-1.471-2.879-1.637-4.551h3.934c.058 1.265.231 2.488.5 3.651zm.553 1.917c.342.976.768 1.881 1.257 2.712-1.223-.49-2.326-1.211-3.256-2.115.636-.229 1.299-.435 1.999-.597zm9.924 0c.7.163 1.362.367 1.999.597-.931.903-2.034 1.625-3.257 2.116.489-.832.915-1.737 1.258-2.713zm.553-1.917c.27-1.163.442-2.386.501-3.651h3.934c-.167 1.672-.748 3.223-1.638 4.551-.877-.358-1.81-.664-2.797-.9zm.501-5.651c-.058-1.251-.229-2.46-.492-3.611.992-.237 1.929-.546 2.809-.907.877 1.321 1.451 2.86 1.616 4.518h-3.933z"/>
-                </svg>
-              </a>
-            </div>
+                {t('skipTutorial')}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => (isLastStep ? onClose() : setStep((current) => current + 1))}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-canvas transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            >
+              {isLastStep ? t('finish') : t('continue')}
+              <ArrowRight size={15} strokeWidth={1.5} />
+            </button>
           </div>
-        </Step>
-      </Stepper>
-    </motion.div>
-  );
-};
-
-export default OnboardingStepper;
+        </div>
+      </motion.div>
+    </div>
+  )
+}

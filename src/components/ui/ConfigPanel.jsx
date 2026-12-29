@@ -1,64 +1,37 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Volume2, X } from 'lucide-react'
 import useTranslation from '../../i18n/useTranslation'
+import { DEFAULT_SETTINGS, TIMING_LIMITS } from '../../lib/timer'
 
-// Valores padrão para garantir que sempre tenhamos configurações válidas
-const DEFAULT_SETTINGS = {
-  focusTime: 25,
-  shortBreakTime: 5,
-  longBreakTime: 15,
-  cyclesPerRound: 4,
-  soundEnabled: true,
-  autoStartNextCycle: false,
-  notificationSound: 'notification1',
-  showKeyboardShortcuts: true,
-}
+const SOUND_IDS = Array.from({ length: 12 }, (_, index) => `notification${index + 1}`)
 
-// Lista de sons disponíveis
-// Será gerada dinamicamente dentro do componente para suportar i18n
-
-const ConfigPanel = ({ isOpen, onClose, settings, onUpdateSettings }) => {
+export default function ConfigPanel({ isOpen, onClose, settings, onUpdateSettings }) {
   const { t } = useTranslation()
   const audioRef = useRef(null)
-  
-  const notificationSounds = [
-    { id: 'notification1', name: t('sounds.notification1') },
-    { id: 'notification2', name: t('sounds.notification2') },
-    { id: 'notification3', name: t('sounds.notification3') },
-    { id: 'notification4', name: t('sounds.notification4') },
-    { id: 'notification5', name: t('sounds.notification5') },
-    { id: 'notification6', name: t('sounds.notification6') },
-    { id: 'notification7', name: t('sounds.notification7') },
-    { id: 'notification8', name: t('sounds.notification8') },
-    { id: 'notification9', name: t('sounds.notification9') },
-    { id: 'notification10', name: t('sounds.notification10') },
-    { id: 'notification11', name: t('sounds.notification11') },
-    { id: 'notification12', name: t('sounds.notification12') },
-  ]
-  
-  // Estado para controlar o modal de confirmação de reset
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false)
-  
-  // Garantir que temos um objeto settings válido e com valores padrão para propriedades ausentes
-  const safeSettings = { ...DEFAULT_SETTINGS, ...(settings || {}) }
-  
-  // Inicializar com os valores seguros
-  const [localSettings, setLocalSettings] = useState(safeSettings)
+  const [localSettings, setLocalSettings] = useState(() => ({ ...DEFAULT_SETTINGS, ...(settings || {}) }))
+  const [isResetOpen, setIsResetOpen] = useState(false)
 
-  // Atualizar apenas quando temos configurações válidas
   useEffect(() => {
-    if (settings && typeof settings === 'object') {
-      setLocalSettings({ ...DEFAULT_SETTINGS, ...settings })
+    if (isOpen) {
+      setLocalSettings({ ...DEFAULT_SETTINGS, ...(settings || {}) })
+    } else {
+      setIsResetOpen(false)
     }
-  }, [settings])
+  }, [isOpen, settings])
 
-  // Inicializar o elemento de áudio para teste de som
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      audioRef.current = new Audio()
+    if (!isOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
     }
+  }, [isOpen])
+
+  useEffect(() => {
     return () => {
       if (audioRef.current) {
         audioRef.current.pause()
@@ -67,58 +40,28 @@ const ConfigPanel = ({ isOpen, onClose, settings, onUpdateSettings }) => {
     }
   }, [])
 
-  const handleInputChange = (field, value) => {
-    setLocalSettings(prev => ({
-      ...prev,
-      [field]: parseInt(value, 10) || 0
-    }))
+  const handleNumberChange = (field, rawValue) => {
+    const { min, max } = TIMING_LIMITS[field]
+    const parsed = parseInt(rawValue, 10)
+    const value = Number.isNaN(parsed) ? min : Math.min(max, Math.max(min, parsed))
+    setLocalSettings((current) => ({ ...current, [field]: value }))
   }
 
   const handleToggle = (field) => {
-    setLocalSettings(prev => ({
-      ...prev,
-      [field]: !prev[field]
-    }))
+    setLocalSettings((current) => ({ ...current, [field]: !current[field] }))
   }
-  
-  const handleSelectChange = (field, value) => {
-    setLocalSettings(prev => ({
-      ...prev,
-      [field]: value
-    }))
-  }
-  
+
   const handleTestSound = (soundId) => {
-    if (audioRef.current) {
-      // Parar qualquer reprodução atual
-      audioRef.current.pause()
-      audioRef.current.currentTime = 0
-      
-      // Carregar e reproduzir o som selecionado
-      audioRef.current.src = `/notifications/${soundId}.mp3`
-      audioRef.current.play().catch(error => {
-        console.error('Erro ao reproduzir som:', error)
-      })
+    try {
+      if (!audioRef.current) audioRef.current = new Audio()
+      const audio = audioRef.current
+      audio.pause()
+      audio.currentTime = 0
+      audio.src = `/notifications/${soundId}.mp3`
+      audio.play().catch(() => {})
+    } catch {
+      // Sound preview is optional.
     }
-  }
-  
-  const handleResetToDefaults = () => {
-    // Ao invés de resetar diretamente, abrir o modal de confirmação
-    setIsResetModalOpen(true)
-  }
-  
-  const confirmReset = () => {
-    // Resetar para valores padrão
-    setLocalSettings(DEFAULT_SETTINGS)
-    // Fechar o modal de confirmação
-    setIsResetModalOpen(false)
-    // Salvar automaticamente
-    onUpdateSettings(DEFAULT_SETTINGS)
-  }
-  
-  const cancelReset = () => {
-    // Apenas fechar o modal de confirmação
-    setIsResetModalOpen(false)
   }
 
   const handleSave = () => {
@@ -126,171 +69,207 @@ const ConfigPanel = ({ isOpen, onClose, settings, onUpdateSettings }) => {
     onClose()
   }
 
-  // Se não tivermos configurações válidas, não renderize
-  if (!localSettings) {
-    return null
+  const confirmReset = () => {
+    const defaults = { ...DEFAULT_SETTINGS }
+    setLocalSettings(defaults)
+    setIsResetOpen(false)
+    onUpdateSettings(defaults)
   }
+
+  const sounds = SOUND_IDS.map((id) => ({
+    id,
+    name: t(`sounds.${id}`),
+  }))
 
   return (
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          key="config-panel-modal"
+          key="settings-overlay"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center"
-          onClick={(e) => e.target === e.currentTarget && onClose()}
-          role="dialog"
-          aria-labelledby="settings-title"
-          aria-modal="true"
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-40 bg-black/60"
+          onClick={(event) => event.target === event.currentTarget && onClose()}
         >
-          <motion.div
-            key="config-panel-content"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 25 }}
-            className="w-[90%] max-w-md bg-gray-900 rounded-2xl p-6 max-h-[90vh] overflow-y-auto shadow-xl"
-            onClick={(e) => e.stopPropagation()}
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-title"
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 16 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-hairline bg-canvas shadow-panel"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex justify-between items-center mb-6">
-              <h2 id="settings-title" className="text-xl font-bold text-primary">{t('settings')}</h2>
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline px-5">
+              <h2 id="settings-title" className="text-base font-medium text-ink">
+                {t('settings')}
+              </h2>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 rounded-full hover:bg-gray-800"
                 aria-label={t('close')}
+                title={t('close')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X size={18} strokeWidth={1.5} />
               </button>
             </div>
-            
-            <div className="space-y-4">
-              <SettingItem 
-                label={t('focusLength')}
-                value={localSettings.focusTime}
-                onChange={(e) => handleInputChange('focusTime', e.target.value)}
-                min={1}
-                max={90}
-                unit={t('minutes')}
-              />
-              
-              <SettingItem 
-                label={t('shortBreakLength')}
-                value={localSettings.shortBreakTime}
-                onChange={(e) => handleInputChange('shortBreakTime', e.target.value)}
-                min={1}
-                max={30}
-                unit={t('minutes')}
-              />
-              
-              <SettingItem 
-                label={t('longBreakLength')}
-                value={localSettings.longBreakTime}
-                onChange={(e) => handleInputChange('longBreakTime', e.target.value)}
-                min={1}
-                max={60}
-                unit={t('minutes')}
-              />
-              
-              <SettingItem 
-                label={t('cyclesUntilLongBreak')}
-                value={localSettings.cyclesPerRound}
-                onChange={(e) => handleInputChange('cyclesPerRound', e.target.value)}
-                min={1}
-                max={10}
-                unit={t('cycles')}
-              />
-              
-              <ToggleItem 
-                label={t('soundNotification')}
-                isEnabled={localSettings.soundEnabled}
-                onToggle={() => handleToggle('soundEnabled')}
-              />
-              
-              {localSettings.soundEnabled && (
-                <SoundSelectorItem
-                  label={t('notificationSound')}
-                  value={localSettings.notificationSound}
-                  onChange={(value) => handleSelectChange('notificationSound', value)}
-                  onTest={handleTestSound}
-                  options={notificationSounds}
+
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              <Section title={t('timingSection')}>
+                <SettingItem
+                  field="focusTime"
+                  label={t('focusLength')}
+                  value={localSettings.focusTime}
+                  onChange={handleNumberChange}
+                  unit={t('minutes')}
                 />
-              )}
-              
-              <ToggleItem 
-                label={t('autoStartNextCycle')}
-                isEnabled={localSettings.autoStartNextCycle}
-                onToggle={() => handleToggle('autoStartNextCycle')}
-              />
-              
-              {/* Opção para mostrar/ocultar atalhos de teclado (apenas na versão desktop) */}
-              <div className="hidden md:block">
-                <ToggleItem 
+                <SettingItem
+                  field="shortBreakTime"
+                  label={t('shortBreakLength')}
+                  value={localSettings.shortBreakTime}
+                  onChange={handleNumberChange}
+                  unit={t('minutes')}
+                />
+                <SettingItem
+                  field="longBreakTime"
+                  label={t('longBreakLength')}
+                  value={localSettings.longBreakTime}
+                  onChange={handleNumberChange}
+                  unit={t('minutes')}
+                />
+                <SettingItem
+                  field="cyclesPerRound"
+                  label={t('cyclesUntilLongBreak')}
+                  value={localSettings.cyclesPerRound}
+                  onChange={handleNumberChange}
+                  unit={t('cycles')}
+                />
+              </Section>
+
+              <Section title={t('notificationsSection')}>
+                <ToggleItem
+                  field="soundEnabled"
+                  label={t('soundNotification')}
+                  isEnabled={localSettings.soundEnabled}
+                  onToggle={handleToggle}
+                />
+
+                {localSettings.soundEnabled ? (
+                  <div className="pt-1">
+                    <label htmlFor="notification-sound" className="text-sm text-ink">
+                      {t('notificationSound')}
+                    </label>
+                    <div className="mt-2 flex gap-2">
+                      <select
+                        id="notification-sound"
+                        value={localSettings.notificationSound}
+                        onChange={(event) => setLocalSettings((current) => ({
+                          ...current,
+                          notificationSound: event.target.value,
+                        }))}
+                        className="h-10 flex-1 rounded-lg border border-hairline bg-surface px-3 text-sm text-ink focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20"
+                      >
+                        {sounds.map((sound) => (
+                          <option key={sound.id} value={sound.id}>
+                            {sound.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleTestSound(localSettings.notificationSound)}
+                        aria-label={t('testSound')}
+                        title={t('testSound')}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-hairline bg-surface text-ink-secondary transition-colors hover:bg-raised hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                      >
+                        <Volume2 size={17} strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </Section>
+
+              <Section title={t('behaviorSection')}>
+                <ToggleItem
+                  field="autoStartNextCycle"
+                  label={t('autoStartNextCycle')}
+                  isEnabled={localSettings.autoStartNextCycle}
+                  onToggle={handleToggle}
+                />
+                <ToggleItem
+                  field="showKeyboardShortcuts"
                   label={t('showKeyboardShortcuts')}
                   isEnabled={localSettings.showKeyboardShortcuts}
-                  onToggle={() => handleToggle('showKeyboardShortcuts')}
+                  onToggle={handleToggle}
                 />
-              </div>
+              </Section>
             </div>
-            
-            <div className="mt-8 flex justify-between">
+
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hairline px-5 py-4">
               <button
-                onClick={handleResetToDefaults}
-                className="px-4 py-2 bg-gray-700 text-white rounded-lg font-medium hover:bg-gray-600 transition-colors"
+                type="button"
+                onClick={() => setIsResetOpen(true)}
+                className="text-sm text-ink-muted transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
                 {t('resetToDefaults')}
               </button>
-              
               <button
+                type="button"
                 onClick={handleSave}
-                className="px-6 py-2 bg-primary text-black rounded-lg font-medium hover:bg-primary/80 transition-colors"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-ink px-5 text-sm font-medium text-canvas transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
                 {t('save')}
               </button>
             </div>
-          </motion.div>
+          </motion.aside>
         </motion.div>
       )}
-      
-      {/* Modal de Confirmação para Reset */}
+
       <AnimatePresence>
-        {isResetModalOpen && (
+        {isResetOpen && (
           <motion.div
-            key="reset-confirm-modal"
+            key="reset-confirm-overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center"
-            onClick={(e) => e.target === e.currentTarget && cancelReset()}
-            role="dialog"
-            aria-labelledby="reset-confirm-title"
-            aria-modal="true"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+            onClick={(event) => event.target === event.currentTarget && setIsResetOpen(false)}
           >
             <motion.div
-              key="reset-confirm-content"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: 'spring', damping: 25 }}
-              className="w-[90%] max-w-sm bg-gray-900 rounded-xl p-5 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="reset-confirm-title"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-sm rounded-2xl border border-hairline bg-surface p-5 shadow-panel"
+              onClick={(event) => event.stopPropagation()}
             >
-              <h3 id="reset-confirm-title" className="text-lg font-medium text-center mb-4">{t('confirmReset')}</h3>
-              <p className="text-sm text-gray-300 text-center mb-6">{t('confirmResetMessage')}</p>
-              
-              <div className="flex justify-center space-x-4">
+              <h3 id="reset-confirm-title" className="text-base font-medium text-ink">
+                {t('confirmReset')}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-ink-secondary">
+                {t('confirmResetMessage')}
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
                 <button
-                  onClick={cancelReset}
-                  className="px-4 py-2 bg-gray-700 text-white rounded-lg font-medium hover:bg-gray-600 transition-colors"
+                  type="button"
+                  onClick={() => setIsResetOpen(false)}
+                  className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-canvas px-4 text-sm text-ink transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   {t('cancel')}
                 </button>
                 <button
+                  type="button"
                   onClick={confirmReset}
-                  className="px-4 py-2 bg-error text-white rounded-lg font-medium hover:bg-error/80 transition-colors"
+                  className="inline-flex h-10 items-center justify-center rounded-lg bg-danger px-4 text-sm font-medium text-canvas transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                   {t('confirmYes')}
                 </button>
@@ -303,121 +282,81 @@ const ConfigPanel = ({ isOpen, onClose, settings, onUpdateSettings }) => {
   )
 }
 
-const SettingItem = ({ label, value, onChange, min, max, unit }) => {
-  // Gera um ID único para este campo específico
-  const inputId = `input-${label.replace(/\s+/g, '-').toLowerCase()}`
-  const rangeId = `range-${label.replace(/\s+/g, '-').toLowerCase()}`
-  
+function Section({ title, children }) {
   return (
-    <div className="flex flex-col py-2">
-      <div className="flex justify-between items-center mb-2">
-        <label htmlFor={inputId} className="text-onBackground">{label}</label>
-        <div className="flex items-center space-x-2">
+    <section className="border-b border-hairline py-5 first:pt-0 last:border-b-0 last:pb-0">
+      <h3 className="text-xs text-ink-muted">{title}</h3>
+      <div className="mt-3 flex flex-col gap-4">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+function SettingItem({ field, label, value, onChange, unit }) {
+  const { min, max } = TIMING_LIMITS[field]
+  const inputId = `setting-${field}`
+  const rangeId = `setting-${field}-range`
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={inputId} className="text-sm text-ink">
+          {label}
+        </label>
+        <div className="flex items-center gap-1.5">
           <input
             id={inputId}
             type="number"
             value={value}
-            onChange={onChange}
             min={min}
             max={max}
-            className="w-16 px-2 py-1 rounded bg-gray-800 text-center focus:outline-none focus:ring-1 focus:ring-primary"
-            aria-label={`${label} (${min}-${max} ${unit})`}
+            onChange={(event) => onChange(field, event.target.value)}
+            className="h-8 w-14 rounded-md border border-hairline bg-surface px-2 text-center font-mono text-xs tabular-nums text-ink focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20"
+            aria-label={label}
           />
-          <span className="text-sm text-gray-400">{unit}</span>
+          <span className="text-xs text-ink-muted">{unit}</span>
         </div>
       </div>
-      <label htmlFor={rangeId} className="sr-only">{`${label} - slider`}</label>
-      <input
-        id={rangeId}
-        type="range"
-        value={value}
-        onChange={onChange}
-        min={min}
-        max={max}
-        className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
-      />
-    </div>
-  )
-}
-
-const ToggleItem = ({ label, isEnabled, onToggle }) => {
-  // Generate a unique ID for this toggle
-  const id = `toggle-${label.replace(/\s+/g, '-').toLowerCase()}`
-  
-  return (
-    <div className="flex justify-between items-center py-2">
-      <span className="text-onBackground">{label}</span>
-      <label 
-        htmlFor={id} 
-        className="cursor-pointer"
-        onClick={(e) => e.preventDefault()}
-      >
+      <div className="mt-3">
+        <label htmlFor={rangeId} className="sr-only">{label}</label>
         <input
-          id={id}
-          type="checkbox"
-          className="sr-only"
-          checked={isEnabled}
-          onChange={onToggle}
-          aria-label={label}
+          id={rangeId}
+          type="range"
+          value={value}
+          min={min}
+          max={max}
+          onChange={(event) => onChange(field, event.target.value)}
+          className="range"
         />
-        <button 
-          type="button"
-          onClick={onToggle}
-          role="switch"
-          aria-checked={isEnabled}
-          className={`w-12 h-6 rounded-full flex items-center p-1 transition-colors ${
-            isEnabled ? 'bg-primary justify-end' : 'bg-gray-700 justify-start'
-          }`}
-        >
-          <motion.div 
-            layout
-            className="w-4 h-4 bg-white rounded-full"
-          />
-        </button>
-      </label>
-    </div>
-  )
-}
-
-const SoundSelectorItem = ({ label, value, onChange, onTest, options }) => {
-  // Gera um ID único para este campo específico
-  const groupName = `sound-selector-${label.replace(/\s+/g, '-').toLowerCase()}`
-  
-  return (
-    <div className="flex flex-col py-2" role="radiogroup" aria-labelledby={`${groupName}-label`}>
-      <div id={`${groupName}-label`} className="text-onBackground mb-2">{label}</div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1">
-        {options.map((option) => (
-          <div key={option.id} className="flex items-center justify-between bg-gray-800 rounded-lg p-2">
-            <div className="flex items-center">
-              <input
-                type="radio"
-                id={`${groupName}-${option.id}`}
-                name={groupName}
-                value={option.id}
-                checked={value === option.id}
-                onChange={() => onChange(option.id)}
-                className="mr-2"
-              />
-              <label htmlFor={`${groupName}-${option.id}`} className="text-sm">
-                {option.name}
-              </label>
-            </div>
-            <button
-              type="button"
-              onClick={() => onTest(option.id)}
-              className="p-1 ml-2 text-xs bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors"
-              aria-label={`Testar som ${option.name}`}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
-              </svg>
-            </button>
-          </div>
-        ))}
       </div>
     </div>
   )
 }
 
-export default ConfigPanel 
+function ToggleItem({ field, label, isEnabled, onToggle }) {
+  const labelId = `toggle-label-${field}`
+
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span id={labelId} className="text-sm text-ink">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isEnabled}
+        aria-labelledby={labelId}
+        onClick={() => onToggle(field)}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+          isEnabled ? 'border-accent/40 bg-accent' : 'border-hairline bg-raised'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`block h-4 w-4 rounded-full bg-canvas transition-transform ${
+            isEnabled ? 'translate-x-[22px]' : 'translate-x-[3px]'
+          }`}
+        />
+      </button>
+    </div>
+  )
+}

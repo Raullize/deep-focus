@@ -1,106 +1,96 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { formatTime } from '../../lib/timer'
 
-const CIRCLE_RADIUS = 116
-const CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS
+const VIEWBOX_SIZE = 320
+const CENTER = 160
+const RADIUS = 118
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+const TICKS = Array.from({ length: 60 }, (_, index) => index)
 
-const GRADIENT_COLORS = {
-  focus: ["#3B82F6", "#8B5CF6", "#EC4899"],
-  shortBreak: ["#10B981", "#059669", "#047857"],
-  longBreak: ["#6366F1", "#4F46E5", "#4338CA"],
+function buildTick(index) {
+  const isMajor = index % 5 === 0
+  const angle = ((index * 6) - 90) * (Math.PI / 180)
+  const innerRadius = isMajor ? 136 : 141
+  const outerRadius = 146
+
+  return {
+    x1: CENTER + Math.cos(angle) * innerRadius,
+    y1: CENTER + Math.sin(angle) * innerRadius,
+    x2: CENTER + Math.cos(angle) * outerRadius,
+    y2: CENTER + Math.sin(angle) * outerRadius,
+    isMajor,
+  }
 }
 
-const TimerDisplay = ({ time, totalTime, mode }) => {
-  const [displayTime, setDisplayTime] = useState("25:00")
-  const [rendered, setRendered] = useState(false)
-  const circleRef = useRef(null)
-  
-  const progressPercentage = totalTime > 0 ? (time / totalTime) * 100 : 0
-  const colors = GRADIENT_COLORS[mode] || GRADIENT_COLORS.focus
+const TICK_LINES = TICKS.map(buildTick)
 
-  useEffect(() => {
-    setRendered(true)
-  }, [])
+export default function TimerDisplay({ time, totalTime, mode, large = false }) {
+  const progress = totalTime > 0 ? Math.min(1, Math.max(0, time / totalTime)) : 0
+  const dashOffset = CIRCUMFERENCE * (1 - progress)
+  const displayTime = formatTime(time)
+  const isLongTime = displayTime.length > 5
 
-  useEffect(() => {
-    const safeTime = typeof time === 'number' && !isNaN(time) ? time : 1500
-    const roundedTime = Math.ceil(safeTime)
-    
-    const hours = Math.floor(roundedTime / 3600)
-    const minutes = Math.floor((roundedTime % 3600) / 60)
-    const seconds = Math.floor(roundedTime % 60)
-    
-    const formatDigit = digit => digit.toString().padStart(2, '0')
-    
-    const formatted = hours > 0 
-      ? `${formatDigit(hours)}:${formatDigit(minutes)}:${formatDigit(seconds)}`
-      : `${formatDigit(minutes)}:${formatDigit(seconds)}`
-    
-    setDisplayTime(formatted)
-  }, [time])
+  const containerSize = large
+    ? 'h-[300px] w-[300px] sm:h-[400px] sm:w-[400px]'
+    : 'h-[264px] w-[264px] sm:h-[320px] sm:w-[320px] lg:h-[352px] lg:w-[352px]'
 
-  useEffect(() => {
-    if (circleRef.current && rendered) {
-      circleRef.current.style.strokeDashoffset = CIRCUMFERENCE * (1 - progressPercentage / 100)
-    }
-  }, [progressPercentage, rendered])
+  const digitSize = large
+    ? (isLongTime ? 'text-[48px] sm:text-[60px]' : 'text-[64px] sm:text-[84px]')
+    : (isLongTime ? 'text-[44px] sm:text-[52px]' : 'text-[56px] sm:text-[68px] lg:text-[72px]')
 
   return (
-    <div className="text-center relative">
-      <div className="relative flex items-center justify-center w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] mx-auto">
-        <svg 
-          className="absolute transform -rotate-90 w-full h-full" 
-          viewBox="0 0 250 250"
-        >
-          <circle
-            cx="125"
-            cy="125"
-            r={CIRCLE_RADIUS}
-            fill="transparent"
-            stroke="rgba(255,255,255,0.1)"
-            strokeWidth="8"
-            strokeLinecap="round"
-          />
-          
-          <defs>
-            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              {colors.map((color, index) => (
-                <stop 
-                  key={index} 
-                  offset={`${index * 50}%`} 
-                  stopColor={color} 
-                />
-              ))}
-            </linearGradient>
-            
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-          
-          <circle
-            ref={circleRef}
-            cx="125"
-            cy="125"
-            r={CIRCLE_RADIUS}
-            fill="transparent"
-            stroke="url(#progressGradient)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={CIRCUMFERENCE * (1 - progressPercentage / 100)}
-            filter="url(#glow)"
-          />
-        </svg>
-        
-        <div className="text-[8vw] md:text-[5vw] font-mono font-bold tracking-wider transition-all duration-300 z-10">
-          {displayTime}
-        </div>
-      </div>
+    <div
+      className={`relative flex shrink-0 items-center justify-center ${containerSize}`}
+      role="timer"
+      aria-label={displayTime}
+      data-mode={mode}
+    >
+      <svg viewBox={`0 0 ${VIEWBOX_SIZE} ${VIEWBOX_SIZE}`} className="h-full w-full" aria-hidden="true">
+        <g>
+          {TICK_LINES.map((tick, index) => (
+            <line
+              key={index}
+              x1={tick.x1}
+              y1={tick.y1}
+              x2={tick.x2}
+              y2={tick.y2}
+              stroke={tick.isMajor ? 'rgba(239, 233, 222, 0.28)' : 'rgba(239, 233, 222, 0.12)'}
+              strokeWidth={tick.isMajor ? 1.5 : 1}
+              strokeLinecap="round"
+            />
+          ))}
+        </g>
+
+        <circle
+          cx={CENTER}
+          cy={CENTER}
+          r={RADIUS}
+          fill="none"
+          stroke="rgba(239, 233, 222, 0.08)"
+          strokeWidth="6"
+        />
+
+        <circle
+          cx={CENTER}
+          cy={CENTER}
+          r={RADIUS}
+          fill="none"
+          stroke="var(--mode-accent, #e0a458)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={CIRCUMFERENCE}
+          strokeDashoffset={dashOffset}
+          transform={`rotate(-90 ${CENTER} ${CENTER})`}
+          className="transition-[stroke-dashoffset] duration-300 ease-linear"
+        />
+      </svg>
+
+      <span
+        className={`absolute font-mono font-medium tabular-nums tracking-tight text-ink ${digitSize}`}
+      >
+        {displayTime}
+      </span>
     </div>
   )
 }
-
-export default TimerDisplay

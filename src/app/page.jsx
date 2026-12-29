@@ -1,68 +1,66 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
-import dynamic from 'next/dynamic'
+import { useCallback, useEffect, useState } from 'react'
+import ConfigPanel from '../components/ui/ConfigPanel'
 import Controls from '../components/ui/Controls'
-import LanguageToggle from '../components/ui/LanguageToggle'
-import GradientText from '../components/ui/GradientText'
-import ClickSpark from '../components/ui/ClickSpark'
+import FocusModeView from '../components/ui/FocusModeView'
 import LoadingScreen from '../components/ui/LoadingScreen'
-import useTranslation from '../i18n/useTranslation'
-import useTimer from '../hooks/useTimer'
 import MobileWarning from '../components/ui/MobileWarning'
+import ModeSelector from '../components/ui/ModeSelector'
+import OnboardingStepper from '../components/OnboardingStepper'
+import { IntentionCard, ShortcutsCard, TodayCard } from '../components/ui/SessionPanel'
+import TimerDisplay from '../components/ui/TimerDisplay'
+import TopBar from '../components/ui/TopBar'
+import useFocusStats from '../hooks/useFocusStats'
+import useTimer from '../hooks/useTimer'
+import useTranslation from '../i18n/useTranslation'
+import { MODE_ACCENTS, TIMER_MODES } from '../lib/timer'
 
-const TimerDisplay = dynamic(() => import('../components/ui/TimerDisplay'), { 
-  ssr: false,
-  loading: () => <div className="w-[280px] h-[280px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px]"></div>
-})
-const ConfigPanel = dynamic(() => import('../components/ui/ConfigPanel'), { ssr: false })
-const Particles = dynamic(() => import('../components/ui/Particles'), { ssr: false })
-const OnboardingStepper = dynamic(() => import('../components/OnboardingStepper'), { ssr: false })
+const INTENTION_KEY = 'deepfocus:intention'
+const ONBOARDING_KEY = 'hasSeenOnboarding'
 
-const PARTICLE_COLORS = ["#3B82F6", "#8B5CF6", "#EC4899"]
+function CycleProgress({ cycle, totalCycles, mode, t }) {
+  const completedCount = mode === TIMER_MODES.LONG_BREAK
+    ? totalCycles
+    : Math.max(0, cycle - 1)
+  const currentCycle = mode === TIMER_MODES.FOCUS ? cycle : null
 
-function InitialLoadingStyle() {
   return (
-    <style jsx global>{`
-      html.loading-app {
-        background-color: #111827;
-      }
-      
-      html.loading-app main,
-      html.loading-app header,
-      html.loading-app footer {
-        display: none !important;
-      }
-      
-      html.loading-app [data-loading-screen="true"] {
-        display: flex !important;
-      }
-      
-      html.loading-app [data-loading-screen="true"] * {
-        display: revert !important;
-      }
+    <div className="flex flex-col items-center gap-2">
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        {Array.from({ length: totalCycles }, (_, index) => {
+          const position = index + 1
+          const isDone = position <= completedCount
+          const isCurrent = currentCycle === position
 
-      @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-      
-      .animate-fadeIn {
-        animation: fadeIn 0.4s ease-in-out;
-      }
-    `}</style>
-  );
+          return (
+            <span
+              key={position}
+              className={`h-1 w-5 rounded-sm ${
+                isDone ? 'bg-ink-secondary' : isCurrent ? 'bg-accent' : 'bg-raised'
+              }`}
+              style={isCurrent ? { backgroundColor: MODE_ACCENTS[mode] } : undefined}
+            />
+          )
+        })}
+      </div>
+      <p className="font-mono text-xs text-ink-muted">
+        {t('cycle')} {mode === TIMER_MODES.FOCUS ? cycle : completedCount}/{totalCycles}
+      </p>
+    </div>
+  )
 }
 
 export default function Home() {
-  const [mounted, setMounted] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const { t, language } = useTranslation()
+  const [appReady, setAppReady] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isFocusMode, setIsFocusMode] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
-  const { t, language, isInitialized } = useTranslation()
-  
+  const [intention, setIntention] = useState('')
+
+  const stats = useFocusStats()
   const {
     time,
     totalTime,
@@ -75,62 +73,107 @@ export default function Home() {
     startTimer,
     pauseTimer,
     resetTimer,
-    skipToNext
-  } = useTimer()
-
-  const [timerPreloaded, setTimerPreloaded] = useState(false)
+    skipToNext,
+    switchMode,
+  } = useTimer({ onFocusComplete: stats.recordSession })
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.add('loading-app');
+    try {
+      setIntention(window.localStorage.getItem(INTENTION_KEY) || '')
+    } catch {
+      // Storage is optional.
     }
-    
-    const timer = setTimeout(() => {
-      setMounted(true);
-      
-      const preloadTimer = setTimeout(() => {
-        setTimerPreloaded(true);
-      }, 200);
-      
-      return () => clearTimeout(preloadTimer);
-    }, 100);
-    
-    return () => clearTimeout(timer);
-  }, []);
+  }, [])
 
   useEffect(() => {
-    if (!mounted) return;
-    
-    const handlePreload = () => {
-      setTimerPreloaded(true);
-    };
-    
-    window.addEventListener('preloadUIComponents', handlePreload);
-    
-    return () => {
-      window.removeEventListener('preloadUIComponents', handlePreload);
-    };
-  }, [mounted]);
-
-  const handleLoadingComplete = () => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.remove('loading-app');
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement))
     }
-    setIsLoading(false);
-  };
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
 
-  const handleOnboardingComplete = () => {
-    setShowOnboarding(false);
-  };
+  const handleLoadingComplete = useCallback(() => {
+    setAppReady(true)
+    try {
+      if (window.localStorage.getItem(ONBOARDING_KEY) !== 'true') {
+        setShowOnboarding(true)
+      }
+    } catch {
+      setShowOnboarding(true)
+    }
+  }, [])
+
+  const closeOnboarding = useCallback(() => {
+    setShowOnboarding(false)
+    try {
+      window.localStorage.setItem(ONBOARDING_KEY, 'true')
+    } catch {
+      // Storage is optional.
+    }
+  }, [])
+
+  const handleIntentionChange = useCallback((value) => {
+    setIntention(value)
+    try {
+      if (value) {
+        window.localStorage.setItem(INTENTION_KEY, value)
+      } else {
+        window.localStorage.removeItem(INTENTION_KEY)
+      }
+    } catch {
+      // Storage is optional.
+    }
+  }, [])
+
+  const toggleFocusMode = useCallback(() => {
+    setIsFocusMode((current) => !current)
+    setIsSettingsOpen(false)
+  }, [])
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen()
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen()
+      }
+    } catch {
+      // Fullscreen may be blocked by the browser.
+    }
+  }, [])
 
   useEffect(() => {
-    if (!mounted) return
-    
-    const handleKeyPress = (e) => {
-      switch (e.code) {
+    if (!appReady) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      if (event.key === 'Escape') {
+        if (isSettingsOpen) setIsSettingsOpen(false)
+        else if (showOnboarding) closeOnboarding()
+        else if (isFocusMode) setIsFocusMode(false)
+        return
+      }
+
+      if (isSettingsOpen || showOnboarding) return
+
+      const target = event.target
+      const isTyping = target instanceof HTMLElement && (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+      )
+      if (isTyping) return
+
+      switch (event.code) {
         case 'Space':
-          e.preventDefault()
-          isActive ? pauseTimer() : startTimer()
+          event.preventDefault()
+          if (isActive) pauseTimer()
+          else startTimer()
           break
         case 'KeyR':
           resetTimer()
@@ -139,7 +182,7 @@ export default function Home() {
           skipToNext()
           break
         case 'KeyS':
-          if (!isFocusMode) setIsSettingsOpen(prev => !prev)
+          if (!isFocusMode) setIsSettingsOpen(true)
           break
         case 'KeyF':
           toggleFullscreen()
@@ -148,264 +191,107 @@ export default function Home() {
           toggleFocusMode()
           break
         case 'KeyH':
-          setShowOnboarding(true);
+          setIsFocusMode(false)
+          setShowOnboarding(true)
           break
-        case 'Escape':
-          if (isSettingsOpen) {
-            setIsSettingsOpen(false)
-          } else if (isFocusMode) {
-            setIsFocusMode(false)
-          } else if (showOnboarding) {
-            setShowOnboarding(false)
-          }
+        default:
           break
       }
     }
 
-    window.addEventListener('keydown', handleKeyPress)
-    return () => window.removeEventListener('keydown', handleKeyPress)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
-    isActive, 
-    pauseTimer, 
-    resetTimer, 
-    skipToNext, 
-    startTimer, 
-    mounted, 
-    isSettingsOpen, 
-    isFocusMode, 
-    showOnboarding, 
-    setShowOnboarding
+    appReady,
+    isSettingsOpen,
+    showOnboarding,
+    isFocusMode,
+    isActive,
+    pauseTimer,
+    startTimer,
+    resetTimer,
+    skipToNext,
+    toggleFocusMode,
+    toggleFullscreen,
+    closeOnboarding,
   ])
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(err => {
-        console.error(`Error entering fullscreen: ${err.message}`)
-      })
-      setIsFullscreen(true)
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen()
-      setIsFullscreen(false)
-    }
+  if (!appReady) {
+    return <LoadingScreen onLoadingComplete={handleLoadingComplete} />
   }
 
-  const toggleFocusMode = () => {
-    setIsFocusMode(prev => !prev)
-    if (isSettingsOpen) {
-      setIsSettingsOpen(false)
-    }
-  }
-
-  if (!mounted) {
-    return <InitialLoadingStyle />;
-  }
-
-  return (
-    <>
-      <InitialLoadingStyle />
-      
-      <div style={{ position: 'absolute', left: '-9999px', visibility: 'hidden' }}>
-        <TimerDisplay 
-          time={time} 
-          totalTime={totalTime} 
-          mode={mode} 
-          isActive={isActive}
-          isFocusMode={false}
-        />
-      </div>
-      
-      {isLoading && (
-        <LoadingScreen onLoadingComplete={handleLoadingComplete} />
-      )}
-      
-      {!isLoading && (
-        <div className="animate-fadeIn">
-          <ClickSpark
-            sparkColors={PARTICLE_COLORS}
-            sparkSize={10}
-            sparkRadius={25}
-            sparkCount={12}
-            duration={650}
-            extraScale={1.2}
-            multiColor={true}
-          >
-            <main className="flex h-screen w-screen flex-col items-center justify-between p-6 relative overflow-hidden">
-              {showOnboarding && (
-                <OnboardingStepper 
-                  onComplete={handleOnboardingComplete}
-                  onSkip={handleOnboardingComplete}
-                  forceShow={true}
-                />
-              )}
-              
-              {mounted && (
-                <Particles 
-                  particleCount={100}
-                  particleSpread={15}
-                  speed={0.05}
-                  particleColors={PARTICLE_COLORS}
-                  moveParticlesOnHover={true}
-                  particleHoverFactor={0.5}
-                  alphaParticles={true}
-                  particleBaseSize={80}
-                />
-              )}
-              
-              <MobileWarning />
-              
-              {!isFocusMode && (
-                <div className="absolute top-4 right-4 z-10 flex items-center space-x-2">
-                  <button
-                    onClick={() => setShowOnboarding(true)}
-                    className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 transition-colors"
-                    title={t('helpTip') || "Ver tutorial"}
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
-                    </svg>
-                  </button>
-                  <LanguageToggle />
-                </div>
-              )}
-              
-              <div className="w-full max-w-md mx-auto flex flex-col items-center justify-center flex-grow gap-8">
-                {renderTitle()}
-                
-                <div className="text-center">
-                  {!isFocusMode && (
-                    <div className="mb-2 text-xl">
-                      {mode === 'focus' && t('focus')}
-                      {mode === 'shortBreak' && t('shortBreak')}
-                      {mode === 'longBreak' && t('longBreak')}
-                    </div>
-                  )}
-                  
-                  {!isFocusMode && mode === 'focus' && (
-                    <div className="text-sm mb-2">
-                      {t('cycle')} {cycle}/{totalCycles}
-                    </div>
-                  )}
-                  
-                  <TimerDisplay 
-                    time={time} 
-                    totalTime={totalTime}
-                    mode={mode}
-                  />
-                </div>
-
-                {renderControls()}
-              </div>
-
-              {!isFocusMode && (
-                <ConfigPanel 
-                  isOpen={isSettingsOpen}
-                  onClose={() => setIsSettingsOpen(false)}
-                  settings={settings}
-                  onUpdateSettings={updateSettings}
-                />
-              )}
-              
-              {renderKeyboardShortcuts()}
-            </main>
-          </ClickSpark>
-        </div>
-      )}
-    </>
-  )
-  
-  function renderTitle() {
-    if (isFocusMode) {
-      return (
-        <div className="flex items-center text-xl opacity-50">
-          <span>{t('focusMode')}</span>
-          <button 
-            onClick={toggleFocusMode}
-            className="ml-4 p-2 rounded-full hover:bg-gray-800/50 transition-colors"
-            aria-label={t('exitFocusMode')}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-            </svg>
-          </button>
-        </div>
-      )
-    }
-    
+  if (isFocusMode) {
     return (
-      <GradientText 
-        className="text-3xl font-bold" 
-        colors={PARTICLE_COLORS.concat(PARTICLE_COLORS[1], PARTICLE_COLORS[0])}
-        animationSpeed={5}
-      >
-        DeepFocus
-      </GradientText>
-    )
-  }
-  
-  function renderControls() {
-    if (isFocusMode) {
-      return (
-        <div>
-          <button
-            onClick={isActive ? pauseTimer : startTimer}
-            className={`px-6 py-2 rounded-full font-medium transition-colors ${
-              isActive ? 'bg-yellow-600 hover:bg-yellow-700 text-white' : 'bg-primary hover:bg-primary/80 text-black'
-            }`}
-          >
-            {isActive ? t('pause') : t('start')}
-          </button>
-        </div>
-      )
-    }
-    
-    return (
-      <Controls 
+      <FocusModeView
+        time={time}
+        totalTime={totalTime}
+        mode={mode}
         isActive={isActive}
+        intention={intention}
         onStart={startTimer}
         onPause={pauseTimer}
-        onReset={resetTimer} 
-        onSkip={skipToNext}
-        onSettings={() => setIsSettingsOpen(true)}
-        onFocusMode={toggleFocusMode}
+        onExit={() => setIsFocusMode(false)}
       />
     )
   }
-  
-  function renderKeyboardShortcuts() {
-    if (!isFocusMode && settings.showKeyboardShortcuts) {
-      return (
-        <div className="w-full text-center text-xs mt-4 mb-0 opacity-70 hidden md:block">
-          <p className="mb-1">{t('shortcuts')}</p>
-          <div className="flex flex-wrap justify-center gap-x-2 gap-y-2 px-2">
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mr-1">{t('spaceKey')}</span> {t('startPause')}
+
+  return (
+    <div
+      className="flex min-h-[100dvh] flex-col"
+      style={{ '--mode-accent': MODE_ACCENTS[mode] || MODE_ACCENTS.focus }}
+    >
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 sm:px-6 lg:px-8">
+        <TopBar
+          t={t}
+          isFullscreen={isFullscreen}
+          onHelp={() => setShowOnboarding(true)}
+          onToggleFullscreen={toggleFullscreen}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+        />
+
+        <div className="grid flex-1 grid-cols-1 gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_336px] lg:items-start lg:gap-8">
+          <main className="flex min-h-[560px] flex-col items-center justify-center gap-6 rounded-2xl border border-hairline bg-surface px-4 py-8 sm:px-8 lg:sticky lg:top-6 lg:min-h-[calc(100dvh-112px)]">
+            <ModeSelector mode={mode} onChange={switchMode} t={t} />
+
+            {intention ? (
+              <p className="max-w-md text-center text-sm leading-5 text-ink-secondary">
+                {intention}
+              </p>
+            ) : null}
+
+            <TimerDisplay time={time} totalTime={totalTime} mode={mode} />
+
+            <div className="flex flex-col items-center gap-4">
+              <CycleProgress cycle={cycle} totalCycles={totalCycles} mode={mode} t={t} />
+              <Controls
+                isActive={isActive}
+                onStart={startTimer}
+                onPause={pauseTimer}
+                onReset={resetTimer}
+                onSkip={skipToNext}
+                onFocusMode={toggleFocusMode}
+              />
             </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">R</span> {t('reset')}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">N</span> {t('next')}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">S</span> {t('settings')}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">F</span> {t('fullscreen')}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">M</span> {t('focusMode')}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">H</span> {t('help') || "Ajuda"}
-            </div>
-            <div className="whitespace-nowrap">
-              <span className="bg-gray-800 px-2 py-1 rounded mx-1">ESC</span> {t('closeModal')}
-            </div>
-          </div>
+          </main>
+
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-112px)] lg:overflow-y-auto lg:pb-1 lg:pr-1">
+            <IntentionCard value={intention} onChange={handleIntentionChange} t={t} />
+            <TodayCard today={stats.today} week={stats.week} language={language} t={t} />
+            {settings.showKeyboardShortcuts ? <ShortcutsCard t={t} /> : null}
+          </aside>
         </div>
-      )
-    }
-    
-    return null
-  }
+      </div>
+
+      <MobileWarning />
+
+      <ConfigPanel
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={settings}
+        onUpdateSettings={updateSettings}
+      />
+
+      {showOnboarding ? <OnboardingStepper onClose={closeOnboarding} /> : null}
+    </div>
+  )
 }

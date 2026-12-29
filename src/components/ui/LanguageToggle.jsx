@@ -1,43 +1,38 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import Image from 'next/image'
 import { useLanguage } from '../../hooks/useLanguage'
+import useTranslation from '../../i18n/useTranslation'
 
-const LanguageToggle = () => {
-  const { language, toggleLanguage } = useLanguage()
-  
-  const ariaLabel = language === 'pt' 
-    ? 'Mudar idioma para inglês' 
-    : 'Switch language to Portuguese'
-  
+const LANGUAGES = ['pt', 'en']
+
+export default function LanguageToggle() {
+  const { language, changeLanguage } = useLanguage()
+  const { t } = useTranslation()
+
   return (
-    <motion.button
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
-      onClick={toggleLanguage}
-      className="flex items-center justify-center p-1 rounded-full bg-gray-800 hover:bg-gray-700 transition-colors overflow-hidden"
-      aria-label={ariaLabel}
-      title={ariaLabel}
+    <div
+      className="inline-flex items-center rounded-lg border border-hairline bg-surface p-0.5"
+      role="group"
+      aria-label={t('language')}
     >
-      {language === 'pt' 
-        ? <Image 
-            src="/icons/pt-br.png"
-            alt="Bandeira do Brasil"
-            width={32}
-            height={32}
-            className="rounded-full"
-          />
-        : <Image 
-            src="/icons/en.png"
-            alt="Bandeira dos Estados Unidos"
-            width={32}
-            height={32}
-            className="rounded-full"
-          />
-      }
-    </motion.button>
+      {LANGUAGES.map((code) => {
+        const isActive = language === code
+        return (
+          <button
+            key={code}
+            type="button"
+            onClick={() => changeLanguage(code)}
+            aria-pressed={isActive}
+            className={`h-8 rounded-md px-2.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+              isActive
+                ? 'bg-raised text-ink'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {code}
+          </button>
+        )
+      })}
+    </div>
   )
 }
-
-export default LanguageToggle 
