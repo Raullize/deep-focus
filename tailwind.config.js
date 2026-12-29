@@ -7,23 +7,23 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        canvas: '#12110f',
-        surface: '#1c1a18',
-        raised: '#262421',
-        hairline: 'rgba(239, 233, 222, 0.08)',
+        canvas: '#0f1115',
+        surface: '#16191f',
+        raised: '#1f242d',
+        hairline: 'rgba(238, 240, 245, 0.08)',
         ink: {
-          DEFAULT: '#efe9de',
-          secondary: '#aaa398',
-          muted: '#8a847a',
+          DEFAULT: '#eef0f5',
+          secondary: '#a4abba',
+          muted: '#7d8594',
         },
         accent: {
-          DEFAULT: '#e0a458',
-          strong: '#ebb06a',
-          ink: '#1b140a',
+          DEFAULT: '#7da7d1',
+          strong: '#96b8da',
+          ink: '#0c131b',
         },
-        focus: '#e0a458',
-        short: '#8fae86',
-        long: '#8fa6c2',
+        focus: '#7da7d1',
+        short: '#9db8d0',
+        long: '#c4cfda',
         danger: '#e06c65',
       },
       fontFamily: {

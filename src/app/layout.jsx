@@ -27,7 +27,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="pt">
       <head>
-        <meta name="theme-color" content="#12110f" />
+        <meta name="theme-color" content="#0f1115" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>

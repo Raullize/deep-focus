@@ -22,7 +22,7 @@
 - **Package manager:** npm (`package-lock.json` is the lockfile).
 - **Commands:** `npm run dev`, `npm run lint`, `npm run build`, `npm run start`.
 - **Language:** interface copy lives in `src/i18n/pt.json` and `src/i18n/en.json`; code comments and identifiers are in English.
-- **Design language:** warm graphite surfaces, one amber accent, mono figures, flat icons. No gradients, glows, emojis or particles in the UI.
+- **Design language:** cool graphite surfaces, one steel blue accent, mono figures, flat icons. No gradients, glows, emojis or particles in the UI.
 
 ---
 

@@ -31,7 +31,7 @@ export default function ModeSelector({ mode, onChange, t }) {
               className="h-1.5 w-1.5 rounded-full"
               style={{
                 backgroundColor: isActive ? MODE_ACCENTS[item.id] : 'transparent',
-                border: isActive ? 'none' : '1px solid rgba(239, 233, 222, 0.18)',
+                border: isActive ? 'none' : '1px solid rgba(238, 240, 245, 0.18)',
               }}
               aria-hidden="true"
             />

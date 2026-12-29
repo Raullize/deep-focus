@@ -23,9 +23,9 @@ export const TIMING_LIMITS = {
 }
 
 export const MODE_ACCENTS = {
-  [TIMER_MODES.FOCUS]: '#e0a458',
-  [TIMER_MODES.SHORT_BREAK]: '#8fae86',
-  [TIMER_MODES.LONG_BREAK]: '#8fa6c2',
+  [TIMER_MODES.FOCUS]: '#7da7d1',
+  [TIMER_MODES.SHORT_BREAK]: '#9db8d0',
+  [TIMER_MODES.LONG_BREAK]: '#c4cfda',
 }
 
 const SOUND_IDS = Array.from({ length: 12 }, (_, index) => `notification${index + 1}`)

@@ -55,7 +55,7 @@ export default function TimerDisplay({ time, totalTime, mode, large = false }) {
               y1={tick.y1}
               x2={tick.x2}
               y2={tick.y2}
-              stroke={tick.isMajor ? 'rgba(239, 233, 222, 0.28)' : 'rgba(239, 233, 222, 0.12)'}
+              stroke={tick.isMajor ? 'rgba(238, 240, 245, 0.28)' : 'rgba(238, 240, 245, 0.12)'}
               strokeWidth={tick.isMajor ? 1.5 : 1}
               strokeLinecap="round"
             />
@@ -67,7 +67,7 @@ export default function TimerDisplay({ time, totalTime, mode, large = false }) {
           cy={CENTER}
           r={RADIUS}
           fill="none"
-          stroke="rgba(239, 233, 222, 0.08)"
+          stroke="rgba(238, 240, 245, 0.08)"
           strokeWidth="6"
         />
 
@@ -76,7 +76,7 @@ export default function TimerDisplay({ time, totalTime, mode, large = false }) {
           cy={CENTER}
           r={RADIUS}
           fill="none"
-          stroke="var(--mode-accent, #e0a458)"
+          stroke="var(--mode-accent, #7da7d1)"
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
